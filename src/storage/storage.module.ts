@@ -1,9 +1,9 @@
 import { Global, Module } from '@nestjs/common';
-import { InMemoryStorageService } from './in-memory-storage.service';
-import { UserRepositoryMemory } from './user.repository.memory';
-import { ArticleRepositoryMemory } from './article.repository.memory';
-import { CategoryRepositoryMemory } from './category.repository.memory';
-import { CommentRepositoryMemory } from './comment.repository.memory';
+import { PrismaModule } from '../prisma/prisma.module';
+import { UserRepositoryPrisma } from './user.repository.prisma';
+import { ArticleRepositoryPrisma } from './article.repository.prisma';
+import { CategoryRepositoryPrisma } from './category.repository.prisma';
+import { CommentRepositoryPrisma } from './comment.repository.prisma';
 import {
   ARTICLE_REPOSITORY,
   CATEGORY_REPOSITORY,
@@ -13,19 +13,19 @@ import {
 
 @Global()
 @Module({
+  imports: [PrismaModule],
   providers: [
-    InMemoryStorageService,
-    UserRepositoryMemory,
-    ArticleRepositoryMemory,
-    CategoryRepositoryMemory,
-    CommentRepositoryMemory,
-    { provide: USER_REPOSITORY, useExisting: UserRepositoryMemory },
-    { provide: ARTICLE_REPOSITORY, useExisting: ArticleRepositoryMemory },
-    { provide: CATEGORY_REPOSITORY, useExisting: CategoryRepositoryMemory },
-    { provide: COMMENT_REPOSITORY, useExisting: CommentRepositoryMemory },
+    UserRepositoryPrisma,
+    ArticleRepositoryPrisma,
+    CategoryRepositoryPrisma,
+    CommentRepositoryPrisma,
+    { provide: USER_REPOSITORY, useExisting: UserRepositoryPrisma },
+    { provide: ARTICLE_REPOSITORY, useExisting: ArticleRepositoryPrisma },
+    { provide: CATEGORY_REPOSITORY, useExisting: CategoryRepositoryPrisma },
+    { provide: COMMENT_REPOSITORY, useExisting: CommentRepositoryPrisma },
   ],
   exports: [
-    InMemoryStorageService,
+    PrismaModule,
     USER_REPOSITORY,
     ARTICLE_REPOSITORY,
     CATEGORY_REPOSITORY,
