@@ -13,44 +13,33 @@ import { CATEGORY_REPOSITORY } from '../storage/repository.tokens';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 import { ListQueryDto } from '../common/dto/list-query.dto';
-import {
-  applyPagination,
-  applySort,
-} from '../common/utils/list-helpers';
 import { PaginatedResult } from '../common/dto/list-query.dto';
-import { ArticleService } from '../article/article.service';
 
 @Injectable()
 export class CategoryService {
   constructor(
     @Inject(CATEGORY_REPOSITORY)
     private readonly categories: ICategoryRepository,
-    private readonly articleService: ArticleService,
   ) {}
 
-  findAll(
+  async findAll(
     query: ListQueryDto,
-  ): CategoryEntity[] | PaginatedResult<CategoryEntity> {
-    let list = this.categories.findAll();
-    list = applySort(list, query.sortBy, query.order, [
-      'id',
-      'name',
-      'description',
-    ]);
-    return applyPagination(list, query.page, query.limit) as
-      | CategoryEntity[]
-      | PaginatedResult<CategoryEntity>;
+  ): Promise<CategoryEntity[] | PaginatedResult<CategoryEntity>> {
+    return this.categories.findMany(query);
   }
 
-  findById(id: string): CategoryEntity {
-    const category = this.categories.findById(id);
+  async findById(id: string): Promise<CategoryEntity> {
+    const category = await this.categories.findById(id);
     if (!category) {
       throw new NotFoundException();
     }
     return category;
   }
 
-  create(dto: CreateCategoryDto, actor?: JwtPayload): CategoryEntity {
+  async create(
+    dto: CreateCategoryDto,
+    actor?: JwtPayload,
+  ): Promise<CategoryEntity> {
     if (isAuthMode()) {
       if (!actor || actor.role !== UserRole.ADMIN) {
         throw new ForbiddenException();
@@ -64,12 +53,12 @@ export class CategoryService {
     return this.categories.create(category);
   }
 
-  update(
+  async update(
     id: string,
     dto: UpdateCategoryDto,
     actor?: JwtPayload,
-  ): CategoryEntity {
-    const category = this.categories.findById(id);
+  ): Promise<CategoryEntity> {
+    const category = await this.categories.findById(id);
     if (!category) {
       throw new NotFoundException();
     }
@@ -83,8 +72,8 @@ export class CategoryService {
     return this.categories.save(category);
   }
 
-  delete(id: string, actor?: JwtPayload): void {
-    const category = this.categories.findById(id);
+  async delete(id: string, actor?: JwtPayload): Promise<void> {
+    const category = await this.categories.findById(id);
     if (!category) {
       throw new NotFoundException();
     }
@@ -93,7 +82,9 @@ export class CategoryService {
         throw new ForbiddenException();
       }
     }
-    this.articleService.nullifyCategory(id);
-    this.categories.delete(id);
+    const ok = await this.categories.delete(id);
+    if (!ok) {
+      throw new NotFoundException();
+    }
   }
 }

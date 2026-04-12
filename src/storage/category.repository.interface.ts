@@ -1,9 +1,13 @@
 import { CategoryEntity } from '../common/entities';
+import { ListQueryDto } from '../common/dto/list-query.dto';
+import { PaginatedResult } from '../common/dto/list-query.dto';
 
 export interface ICategoryRepository {
-  findAll(): CategoryEntity[];
-  findById(id: string): CategoryEntity | undefined;
-  create(category: CategoryEntity): CategoryEntity;
-  save(category: CategoryEntity): CategoryEntity;
-  delete(id: string): boolean;
+  findMany(
+    query: ListQueryDto,
+  ): Promise<CategoryEntity[] | PaginatedResult<CategoryEntity>>;
+  findById(id: string): Promise<CategoryEntity | undefined>;
+  create(category: CategoryEntity): Promise<CategoryEntity>;
+  save(category: CategoryEntity): Promise<CategoryEntity>;
+  delete(id: string): Promise<boolean>;
 }

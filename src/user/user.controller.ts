@@ -19,10 +19,6 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserBodyDto } from './dto/update-user-body.dto';
 import { ListQueryDto } from '../common/dto/list-query.dto';
 import { JwtPayload } from '../common/entities';
-import {
-  applyPagination,
-  applySort,
-} from '../common/utils/list-helpers';
 
 @ApiTags('Users')
 @Controller('user')
@@ -32,15 +28,7 @@ export class UserController {
   @Get()
   @ApiOperation({ summary: 'List users' })
   findAll(@Query() query: ListQueryDto) {
-    let users = this.userService.findAll();
-    users = applySort(users, query.sortBy, query.order, [
-      'id',
-      'login',
-      'role',
-      'createdAt',
-      'updatedAt',
-    ]);
-    return applyPagination(users, query.page, query.limit);
+    return this.userService.findAll(query);
   }
 
   @Get(':id')
@@ -72,10 +60,10 @@ export class UserController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete user' })
-  remove(
+  async remove(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Req() req: Request & { user?: JwtPayload },
   ) {
-    this.userService.delete(id, req.user);
+    await this.userService.delete(id, req.user);
   }
 }

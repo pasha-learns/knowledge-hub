@@ -1,11 +1,12 @@
 import { CommentEntity } from '../common/entities';
+import { CommentListQueryDto } from '../comment/dto/comment-list-query.dto';
+import { PaginatedResult } from '../common/dto/list-query.dto';
 
 export interface ICommentRepository {
-  findAll(): CommentEntity[];
-  findById(id: string): CommentEntity | undefined;
-  findByArticleId(articleId: string): CommentEntity[];
-  create(comment: CommentEntity): CommentEntity;
-  delete(id: string): boolean;
-  deleteByArticleId(articleId: string): void;
-  deleteByAuthorId(authorId: string): void;
+  findManyByArticle(
+    query: CommentListQueryDto,
+  ): Promise<CommentEntity[] | PaginatedResult<CommentEntity>>;
+  findById(id: string): Promise<CommentEntity | undefined>;
+  create(comment: CommentEntity): Promise<CommentEntity>;
+  delete(id: string): Promise<boolean>;
 }
