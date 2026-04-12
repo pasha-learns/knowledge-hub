@@ -16,9 +16,8 @@ import { IUserRepository } from '../storage/user.repository.interface';
 import { USER_REPOSITORY } from '../storage/repository.tokens';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserBodyDto } from './dto/update-user-body.dto';
-import { IArticleRepository } from '../storage/article.repository.interface';
-import { ICommentRepository } from '../storage/comment.repository.interface';
-import { ARTICLE_REPOSITORY, COMMENT_REPOSITORY } from '../storage/repository.tokens';
+import { ListQueryDto } from '../common/dto/list-query.dto';
+import { PaginatedResult } from '../common/dto/list-query.dto';
 
 export interface PublicUser {
   id: string;
@@ -32,20 +31,18 @@ export interface PublicUser {
 export class UserService {
   constructor(
     @Inject(USER_REPOSITORY) private readonly users: IUserRepository,
-    @Inject(ARTICLE_REPOSITORY) private readonly articles: IArticleRepository,
-    @Inject(COMMENT_REPOSITORY) private readonly comments: ICommentRepository,
     private readonly configService: ConfigService,
   ) {}
 
-  countUsers(): number {
+  async countUsers(): Promise<number> {
     return this.users.count();
   }
 
-  findByLoginInternal(login: string): UserEntity | undefined {
+  async findByLoginInternal(login: string): Promise<UserEntity | undefined> {
     return this.users.findByLogin(login);
   }
 
-  findByIdInternal(id: string): UserEntity | undefined {
+  async findByIdInternal(id: string): Promise<UserEntity | undefined> {
     return this.users.findById(id);
   }
 
@@ -54,19 +51,29 @@ export class UserService {
     return rest;
   }
 
-  createRaw(entity: UserEntity): UserEntity {
-    if (this.users.findByLogin(entity.login)) {
+  async createRaw(entity: UserEntity): Promise<UserEntity> {
+    const existing = await this.users.findByLogin(entity.login);
+    if (existing) {
       throw new ConflictException();
     }
     return this.users.create(entity);
   }
 
-  findAll(): PublicUser[] {
-    return this.users.findAll().map((u) => this.toPublicUser(u));
+  async findAll(
+    query: ListQueryDto,
+  ): Promise<PublicUser[] | PaginatedResult<PublicUser>> {
+    const result = await this.users.findMany(query);
+    if (Array.isArray(result)) {
+      return result.map((u) => this.toPublicUser(u));
+    }
+    return {
+      ...result,
+      data: result.data.map((u) => this.toPublicUser(u)),
+    };
   }
 
-  findById(id: string): PublicUser {
-    const user = this.users.findById(id);
+  async findById(id: string): Promise<PublicUser> {
+    const user = await this.users.findById(id);
     if (!user) {
       throw new NotFoundException();
     }
@@ -91,7 +98,7 @@ export class UserService {
       createdAt: now,
       updatedAt: now,
     };
-    this.users.create(user);
+    await this.users.create(user);
     return this.toPublicUser(user);
   }
 
@@ -104,7 +111,8 @@ export class UserService {
       dto.role !== undefined &&
       dto.oldPassword === undefined &&
       dto.newPassword === undefined;
-    const passwordPair = dto.oldPassword !== undefined && dto.newPassword !== undefined;
+    const passwordPair =
+      dto.oldPassword !== undefined && dto.newPassword !== undefined;
     if (!roleOnly && !passwordPair) {
       throw new BadRequestException();
     }
@@ -112,7 +120,7 @@ export class UserService {
       throw new BadRequestException();
     }
 
-    const user = this.users.findById(id);
+    const user = await this.users.findById(id);
     if (!user) {
       throw new NotFoundException();
     }
@@ -126,7 +134,7 @@ export class UserService {
       }
       user.role = dto.role;
       user.updatedAt = Date.now();
-      this.users.save(user);
+      await this.users.save(user);
       return this.toPublicUser(user);
     }
 
@@ -145,12 +153,12 @@ export class UserService {
     const rounds = Number(this.configService.get('CRYPT_SALT', 10));
     user.password = await bcrypt.hash(dto.newPassword ?? '', rounds);
     user.updatedAt = Date.now();
-    this.users.save(user);
+    await this.users.save(user);
     return this.toPublicUser(user);
   }
 
-  delete(id: string, actor?: JwtPayload): void {
-    const user = this.users.findById(id);
+  async delete(id: string, actor?: JwtPayload): Promise<void> {
+    const user = await this.users.findById(id);
     if (!user) {
       throw new NotFoundException();
     }
@@ -159,14 +167,9 @@ export class UserService {
         throw new ForbiddenException();
       }
     }
-    for (const article of this.articles.findAll()) {
-      if (article.authorId === id) {
-        article.authorId = null;
-        article.updatedAt = Date.now();
-        this.articles.save(article);
-      }
+    const ok = await this.users.delete(id);
+    if (!ok) {
+      throw new NotFoundException();
     }
-    this.comments.deleteByAuthorId(id);
-    this.users.delete(id);
   }
 }

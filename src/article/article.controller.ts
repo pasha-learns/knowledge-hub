@@ -60,10 +60,10 @@ export class ArticleController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete article' })
-  remove(
+  async remove(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Req() req: Request & { user?: JwtPayload },
   ) {
-    this.articleService.delete(id, req.user);
+    await this.articleService.delete(id, req.user);
   }
 }

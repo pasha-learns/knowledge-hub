@@ -23,11 +23,11 @@ export class AuthService {
 
   async signup(dto: SignupDto) {
     const rounds = Number(this.configService.get('CRYPT_SALT', 10));
-    const isFirst = this.userService.countUsers() === 0;
+    const isFirst = (await this.userService.countUsers()) === 0;
     const role = isFirst ? UserRole.ADMIN : UserRole.VIEWER;
     const passwordHash = await bcrypt.hash(dto.password, rounds);
     const now = Date.now();
-    const user = this.userService.createRaw({
+    const user = await this.userService.createRaw({
       id: randomUUID(),
       login: dto.login,
       password: passwordHash,
@@ -39,7 +39,7 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
-    const user = this.userService.findByLoginInternal(dto.login);
+    const user = await this.userService.findByLoginInternal(dto.login);
     if (!user) {
       throw new ForbiddenException();
     }
@@ -61,7 +61,7 @@ export class AuthService {
       const payload = this.jwtService.verify<JwtPayload>(refreshToken, {
         secret: refreshSecret,
       });
-      const user = this.userService.findByIdInternal(payload.userId);
+      const user = await this.userService.findByIdInternal(payload.userId);
       if (!user) {
         throw new ForbiddenException();
       }

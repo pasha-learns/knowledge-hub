@@ -14,10 +14,6 @@ import { ICommentRepository } from '../storage/comment.repository.interface';
 import { ARTICLE_REPOSITORY, COMMENT_REPOSITORY } from '../storage/repository.tokens';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { CommentListQueryDto } from './dto/comment-list-query.dto';
-import {
-  applyPagination,
-  applySort,
-} from '../common/utils/list-helpers';
 import { PaginatedResult } from '../common/dto/list-query.dto';
 
 @Injectable()
@@ -27,31 +23,24 @@ export class CommentService {
     @Inject(COMMENT_REPOSITORY) private readonly comments: ICommentRepository,
   ) {}
 
-  findByArticle(
+  async findByArticle(
     query: CommentListQueryDto,
-  ): CommentEntity[] | PaginatedResult<CommentEntity> {
-    let list = this.comments.findByArticleId(query.articleId);
-    list = applySort(list, query.sortBy, query.order, [
-      'id',
-      'content',
-      'articleId',
-      'authorId',
-      'createdAt',
-    ]);
-    return applyPagination(list, query.page, query.limit) as
-      | CommentEntity[]
-      | PaginatedResult<CommentEntity>;
+  ): Promise<CommentEntity[] | PaginatedResult<CommentEntity>> {
+    return this.comments.findManyByArticle(query);
   }
 
-  findById(id: string): CommentEntity {
-    const comment = this.comments.findById(id);
+  async findById(id: string): Promise<CommentEntity> {
+    const comment = await this.comments.findById(id);
     if (!comment) {
       throw new NotFoundException();
     }
     return comment;
   }
 
-  create(dto: CreateCommentDto, actor?: JwtPayload): CommentEntity {
+  async create(
+    dto: CreateCommentDto,
+    actor?: JwtPayload,
+  ): Promise<CommentEntity> {
     if (isAuthMode()) {
       if (!actor) {
         throw new ForbiddenException();
@@ -66,7 +55,7 @@ export class CommentService {
         }
       }
     }
-    const article = this.articles.findById(dto.articleId);
+    const article = await this.articles.findById(dto.articleId);
     if (!article) {
       throw new UnprocessableEntityException();
     }
@@ -80,8 +69,8 @@ export class CommentService {
     return this.comments.create(comment);
   }
 
-  delete(id: string, actor?: JwtPayload): void {
-    const comment = this.comments.findById(id);
+  async delete(id: string, actor?: JwtPayload): Promise<void> {
+    const comment = await this.comments.findById(id);
     if (!comment) {
       throw new NotFoundException();
     }
@@ -98,6 +87,9 @@ export class CommentService {
         }
       }
     }
-    this.comments.delete(id);
+    const ok = await this.comments.delete(id);
+    if (!ok) {
+      throw new NotFoundException();
+    }
   }
 }

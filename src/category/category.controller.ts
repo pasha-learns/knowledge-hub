@@ -60,10 +60,10 @@ export class CategoryController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete category' })
-  remove(
+  async remove(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Req() req: Request & { user?: JwtPayload },
   ) {
-    this.categoryService.delete(id, req.user);
+    await this.categoryService.delete(id, req.user);
   }
 }

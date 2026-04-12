@@ -48,10 +48,10 @@ export class CommentController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete comment' })
-  remove(
+  async remove(
     @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
     @Req() req: Request & { user?: JwtPayload },
   ) {
-    this.commentService.delete(id, req.user);
+    await this.commentService.delete(id, req.user);
   }
 }
