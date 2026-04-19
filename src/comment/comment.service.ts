@@ -11,7 +11,10 @@ import { CommentEntity, JwtPayload } from '../common/entities';
 import { isAuthMode } from '../common/auth-mode';
 import { IArticleRepository } from '../storage/article.repository.interface';
 import { ICommentRepository } from '../storage/comment.repository.interface';
-import { ARTICLE_REPOSITORY, COMMENT_REPOSITORY } from '../storage/repository.tokens';
+import {
+  ARTICLE_REPOSITORY,
+  COMMENT_REPOSITORY,
+} from '../storage/repository.tokens';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { CommentListQueryDto } from './dto/comment-list-query.dto';
 import { PaginatedResult } from '../common/dto/list-query.dto';
@@ -70,10 +73,6 @@ export class CommentService {
   }
 
   async delete(id: string, actor?: JwtPayload): Promise<void> {
-    const comment = await this.comments.findById(id);
-    if (!comment) {
-      throw new NotFoundException();
-    }
     if (isAuthMode()) {
       if (!actor) {
         throw new ForbiddenException();
@@ -81,6 +80,12 @@ export class CommentService {
       if (actor.role === UserRole.VIEWER) {
         throw new ForbiddenException();
       }
+    }
+    const comment = await this.comments.findById(id);
+    if (!comment) {
+      throw new NotFoundException();
+    }
+    if (isAuthMode()) {
       if (actor.role === UserRole.EDITOR) {
         if (comment.authorId !== actor.userId) {
           throw new ForbiddenException();

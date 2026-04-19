@@ -4,7 +4,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum UserRole {
@@ -69,4 +68,9 @@ model Comment {
   authorId  String?
   article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
   author    User?    @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model RevokedRefreshToken {
+  jti       String   @id
+  expiresAt DateTime
 }

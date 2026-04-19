@@ -58,14 +58,14 @@ export class CategoryService {
     dto: UpdateCategoryDto,
     actor?: JwtPayload,
   ): Promise<CategoryEntity> {
-    const category = await this.categories.findById(id);
-    if (!category) {
-      throw new NotFoundException();
-    }
     if (isAuthMode()) {
       if (!actor || actor.role !== UserRole.ADMIN) {
         throw new ForbiddenException();
       }
+    }
+    const category = await this.categories.findById(id);
+    if (!category) {
+      throw new NotFoundException();
     }
     category.name = dto.name;
     category.description = dto.description;
@@ -73,14 +73,14 @@ export class CategoryService {
   }
 
   async delete(id: string, actor?: JwtPayload): Promise<void> {
-    const category = await this.categories.findById(id);
-    if (!category) {
-      throw new NotFoundException();
-    }
     if (isAuthMode()) {
       if (!actor || actor.role !== UserRole.ADMIN) {
         throw new ForbiddenException();
       }
+    }
+    const category = await this.categories.findById(id);
+    if (!category) {
+      throw new NotFoundException();
     }
     const ok = await this.categories.delete(id);
     if (!ok) {
