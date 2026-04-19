@@ -9,6 +9,7 @@ import { ArticleModule } from './article/article.module';
 import { CategoryModule } from './category/category.module';
 import { CommentModule } from './comment/comment.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { getAccessJwtSecret, getAccessTokenTtl } from './common/jwt-config';
 import { RequestLoggerMiddleware } from './common/middleware/request-logger.middleware';
 import { HealthController } from './health/health.controller';
 
@@ -22,9 +23,9 @@ import { HealthController } from './health/health.controller';
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        secret: config.getOrThrow<string>('JWT_SECRET_KEY'),
+        secret: getAccessJwtSecret(config),
         signOptions: {
-          expiresIn: config.get<string>('TOKEN_EXPIRE_TIME', '1h'),
+          expiresIn: getAccessTokenTtl(config),
         },
       }),
     }),
