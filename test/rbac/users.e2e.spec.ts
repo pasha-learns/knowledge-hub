@@ -7,6 +7,7 @@ import {
   removeTokenUser,
 } from '../utils';
 import { usersRoutes } from '../endpoints';
+import prisma from '../lib/prisma';
 
 const createUserDto = {
   login: 'TEST_RBAC_NEW_USER',
@@ -28,6 +29,8 @@ describe('RBAC - Users (e2e)', () => {
 
   beforeAll(async () => {
     if (!shouldAuthorizationBeTested) return;
+
+    await prisma.user.deleteMany({ where: { login: createUserDto.login } });
 
     const adminResult = await getTokenAndUserId(request);
     adminHeaders = { ...headers, Authorization: adminResult.token };
