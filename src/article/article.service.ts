@@ -13,10 +13,6 @@ import { ARTICLE_REPOSITORY } from '../storage/repository.tokens';
 import { CreateArticleDto } from './dto/create-article.dto';
 import { UpdateArticleDto } from './dto/update-article.dto';
 import { ArticleQueryDto } from './dto/article-query.dto';
-import {
-  applyPagination,
-  applySort,
-} from '../common/utils/list-helpers';
 import { PaginatedResult } from '../common/dto/list-query.dto';
 
 @Injectable()
@@ -77,10 +73,6 @@ export class ArticleService {
     dto: UpdateArticleDto,
     actor?: JwtPayload,
   ): Promise<ArticleEntity> {
-    const article = await this.articles.findById(id);
-    if (!article) {
-      throw new NotFoundException();
-    }
     if (isAuthMode()) {
       if (!actor) {
         throw new ForbiddenException();
@@ -88,6 +80,12 @@ export class ArticleService {
       if (actor.role === UserRole.VIEWER) {
         throw new ForbiddenException();
       }
+    }
+    const article = await this.articles.findById(id);
+    if (!article) {
+      throw new NotFoundException();
+    }
+    if (isAuthMode()) {
       if (actor.role === UserRole.EDITOR) {
         if (article.authorId !== actor.userId) {
           throw new ForbiddenException();
@@ -117,14 +115,14 @@ export class ArticleService {
   }
 
   async delete(id: string, actor?: JwtPayload): Promise<void> {
-    const article = await this.articles.findById(id);
-    if (!article) {
-      throw new NotFoundException();
-    }
     if (isAuthMode()) {
       if (!actor || actor.role !== UserRole.ADMIN) {
         throw new ForbiddenException();
       }
+    }
+    const article = await this.articles.findById(id);
+    if (!article) {
+      throw new NotFoundException();
     }
     await this.articles.delete(id);
   }

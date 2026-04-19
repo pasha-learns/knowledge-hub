@@ -47,14 +47,19 @@ export class UserService {
   }
 
   toPublicUser(user: UserEntity): PublicUser {
-    const { password: _p, ...rest } = user;
-    return rest;
+    return {
+      id: user.id,
+      login: user.login,
+      role: user.role,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+    };
   }
 
   async createRaw(entity: UserEntity): Promise<UserEntity> {
     const existing = await this.users.findByLogin(entity.login);
     if (existing) {
-      throw new ConflictException();
+      throw new BadRequestException('Login is already taken');
     }
     return this.users.create(entity);
   }
@@ -85,6 +90,10 @@ export class UserService {
       if (!actor || actor.role !== UserRole.ADMIN) {
         throw new ForbiddenException();
       }
+    }
+    const duplicate = await this.users.findByLogin(dto.login);
+    if (duplicate) {
+      throw new ConflictException();
     }
     const rounds = Number(this.configService.get('CRYPT_SALT', 10));
     const now = Date.now();
