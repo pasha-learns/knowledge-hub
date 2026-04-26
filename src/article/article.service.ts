@@ -1,13 +1,10 @@
-import {
-  ForbiddenException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { ArticleStatus, UserRole } from '../common/enums';
 import { ArticleEntity, JwtPayload } from '../common/entities';
 import { isAuthMode } from '../common/auth-mode';
+import { ForbiddenError } from '../common/errors/forbidden.error';
+import { NotFoundError } from '../common/errors/not-found.error';
 import { IArticleRepository } from '../storage/article.repository.interface';
 import { ARTICLE_REPOSITORY } from '../storage/repository.tokens';
 import { CreateArticleDto } from './dto/create-article.dto';
@@ -30,7 +27,7 @@ export class ArticleService {
   async findById(id: string): Promise<ArticleEntity> {
     const article = await this.articles.findById(id);
     if (!article) {
-      throw new NotFoundException();
+      throw new NotFoundError();
     }
     return article;
   }
@@ -41,15 +38,15 @@ export class ArticleService {
   ): Promise<ArticleEntity> {
     if (isAuthMode()) {
       if (!actor) {
-        throw new ForbiddenException();
+        throw new ForbiddenError();
       }
       if (actor.role === UserRole.VIEWER) {
-        throw new ForbiddenException();
+        throw new ForbiddenError();
       }
       if (actor.role === UserRole.EDITOR) {
         const aid = dto.authorId ?? null;
         if (aid !== null && aid !== actor.userId) {
-          throw new ForbiddenException();
+          throw new ForbiddenError();
         }
       }
     }
@@ -75,20 +72,20 @@ export class ArticleService {
   ): Promise<ArticleEntity> {
     if (isAuthMode()) {
       if (!actor) {
-        throw new ForbiddenException();
+        throw new ForbiddenError();
       }
       if (actor.role === UserRole.VIEWER) {
-        throw new ForbiddenException();
+        throw new ForbiddenError();
       }
     }
     const article = await this.articles.findById(id);
     if (!article) {
-      throw new NotFoundException();
+      throw new NotFoundError();
     }
     if (isAuthMode()) {
       if (actor.role === UserRole.EDITOR) {
         if (article.authorId !== actor.userId) {
-          throw new ForbiddenException();
+          throw new ForbiddenError();
         }
       }
     }
@@ -117,12 +114,12 @@ export class ArticleService {
   async delete(id: string, actor?: JwtPayload): Promise<void> {
     if (isAuthMode()) {
       if (!actor || actor.role !== UserRole.ADMIN) {
-        throw new ForbiddenException();
+        throw new ForbiddenError();
       }
     }
     const article = await this.articles.findById(id);
     if (!article) {
-      throw new NotFoundException();
+      throw new NotFoundError();
     }
     await this.articles.delete(id);
   }

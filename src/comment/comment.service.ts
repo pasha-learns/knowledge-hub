@@ -1,14 +1,10 @@
-import {
-  ForbiddenException,
-  Inject,
-  Injectable,
-  NotFoundException,
-  UnprocessableEntityException,
-} from '@nestjs/common';
+import { Inject, Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { UserRole } from '../common/enums';
 import { CommentEntity, JwtPayload } from '../common/entities';
 import { isAuthMode } from '../common/auth-mode';
+import { ForbiddenError } from '../common/errors/forbidden.error';
+import { NotFoundError } from '../common/errors/not-found.error';
 import { IArticleRepository } from '../storage/article.repository.interface';
 import { ICommentRepository } from '../storage/comment.repository.interface';
 import {
@@ -35,7 +31,7 @@ export class CommentService {
   async findById(id: string): Promise<CommentEntity> {
     const comment = await this.comments.findById(id);
     if (!comment) {
-      throw new NotFoundException();
+      throw new NotFoundError();
     }
     return comment;
   }
@@ -46,15 +42,15 @@ export class CommentService {
   ): Promise<CommentEntity> {
     if (isAuthMode()) {
       if (!actor) {
-        throw new ForbiddenException();
+        throw new ForbiddenError();
       }
       if (actor.role === UserRole.VIEWER) {
-        throw new ForbiddenException();
+        throw new ForbiddenError();
       }
       if (actor.role === UserRole.EDITOR) {
         const aid = dto.authorId ?? null;
         if (aid !== null && aid !== actor.userId) {
-          throw new ForbiddenException();
+          throw new ForbiddenError();
         }
       }
     }
@@ -75,26 +71,26 @@ export class CommentService {
   async delete(id: string, actor?: JwtPayload): Promise<void> {
     if (isAuthMode()) {
       if (!actor) {
-        throw new ForbiddenException();
+        throw new ForbiddenError();
       }
       if (actor.role === UserRole.VIEWER) {
-        throw new ForbiddenException();
+        throw new ForbiddenError();
       }
     }
     const comment = await this.comments.findById(id);
     if (!comment) {
-      throw new NotFoundException();
+      throw new NotFoundError();
     }
     if (isAuthMode()) {
       if (actor.role === UserRole.EDITOR) {
         if (comment.authorId !== actor.userId) {
-          throw new ForbiddenException();
+          throw new ForbiddenError();
         }
       }
     }
     const ok = await this.comments.delete(id);
     if (!ok) {
-      throw new NotFoundException();
+      throw new NotFoundError();
     }
   }
 }

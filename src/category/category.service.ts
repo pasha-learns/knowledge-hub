@@ -1,13 +1,10 @@
-import {
-  ForbiddenException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { UserRole } from '../common/enums';
 import { CategoryEntity, JwtPayload } from '../common/entities';
 import { isAuthMode } from '../common/auth-mode';
+import { ForbiddenError } from '../common/errors/forbidden.error';
+import { NotFoundError } from '../common/errors/not-found.error';
 import { ICategoryRepository } from '../storage/category.repository.interface';
 import { CATEGORY_REPOSITORY } from '../storage/repository.tokens';
 import { CreateCategoryDto } from './dto/create-category.dto';
@@ -31,7 +28,7 @@ export class CategoryService {
   async findById(id: string): Promise<CategoryEntity> {
     const category = await this.categories.findById(id);
     if (!category) {
-      throw new NotFoundException();
+      throw new NotFoundError();
     }
     return category;
   }
@@ -42,7 +39,7 @@ export class CategoryService {
   ): Promise<CategoryEntity> {
     if (isAuthMode()) {
       if (!actor || actor.role !== UserRole.ADMIN) {
-        throw new ForbiddenException();
+        throw new ForbiddenError();
       }
     }
     const category: CategoryEntity = {
@@ -60,12 +57,12 @@ export class CategoryService {
   ): Promise<CategoryEntity> {
     if (isAuthMode()) {
       if (!actor || actor.role !== UserRole.ADMIN) {
-        throw new ForbiddenException();
+        throw new ForbiddenError();
       }
     }
     const category = await this.categories.findById(id);
     if (!category) {
-      throw new NotFoundException();
+      throw new NotFoundError();
     }
     category.name = dto.name;
     category.description = dto.description;
@@ -75,16 +72,16 @@ export class CategoryService {
   async delete(id: string, actor?: JwtPayload): Promise<void> {
     if (isAuthMode()) {
       if (!actor || actor.role !== UserRole.ADMIN) {
-        throw new ForbiddenException();
+        throw new ForbiddenError();
       }
     }
     const category = await this.categories.findById(id);
     if (!category) {
-      throw new NotFoundException();
+      throw new NotFoundError();
     }
     const ok = await this.categories.delete(id);
     if (!ok) {
-      throw new NotFoundException();
+      throw new NotFoundError();
     }
   }
 }

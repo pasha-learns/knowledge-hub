@@ -4,7 +4,7 @@ import {
   Module,
   NestModule,
 } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { StorageModule } from './storage/storage.module';
@@ -16,6 +16,7 @@ import { CommentModule } from './comment/comment.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { getAccessJwtSecret, getAccessTokenTtl } from './common/jwt-config';
 import { RequestLoggerMiddleware } from './common/middleware/request-logger.middleware';
+import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { AppLogger } from './common/logging/app-logger.service';
 import { LoggingModule } from './common/logging/logging.module';
 import { HealthController } from './health/health.controller';
@@ -49,6 +50,11 @@ export class AppModule implements NestModule {
       controllers: [HealthController],
       providers: [
         RequestLoggerMiddleware,
+        {
+          provide: APP_FILTER,
+          useFactory: (logger: AppLogger) => new AllExceptionsFilter(logger),
+          inject: [AppLogger],
+        },
         {
           provide: APP_GUARD,
           useClass: JwtAuthGuard,

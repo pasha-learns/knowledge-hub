@@ -1,9 +1,4 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -11,6 +6,7 @@ import { Request } from 'express';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { isAuthMode } from '../auth-mode';
 import { getAccessJwtSecret } from '../jwt-config';
+import { UnauthorizedError } from '../errors/unauthorized.error';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -36,7 +32,7 @@ export class JwtAuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<Request>();
     const header = request.headers.authorization;
     if (!header?.startsWith('Bearer ')) {
-      throw new UnauthorizedException(
+      throw new UnauthorizedError(
         'Authorization header must be Bearer <access_token>',
       );
     }
@@ -48,10 +44,10 @@ export class JwtAuthGuard implements CanActivate {
       (request as Request & { user: unknown }).user = payload;
       return true;
     } catch (e) {
-      if (e instanceof UnauthorizedException) {
+      if (e instanceof UnauthorizedError) {
         throw e;
       }
-      throw new UnauthorizedException(
+      throw new UnauthorizedError(
         'Access token is missing, invalid, or expired',
       );
     }
