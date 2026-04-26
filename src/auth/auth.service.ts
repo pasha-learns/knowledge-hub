@@ -1,13 +1,11 @@
-import {
-  ForbiddenException,
-  Injectable,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
 import { randomUUID } from 'crypto';
 import { UserService } from '../user/user.service';
+import { ForbiddenError } from '../common/errors/forbidden.error';
+import { UnauthorizedError } from '../common/errors/unauthorized.error';
 import { SignupDto } from './dto/signup.dto';
 import { LoginDto } from './dto/login.dto';
 import { UserRole } from '../common/enums';
@@ -51,18 +49,18 @@ export class AuthService {
   async login(dto: LoginDto) {
     const user = await this.userService.findByLoginInternal(dto.login);
     if (!user) {
-      throw new ForbiddenException('Invalid login or password');
+      throw new ForbiddenError('Invalid login or password');
     }
     const match = await bcrypt.compare(dto.password, user.password);
     if (!match) {
-      throw new ForbiddenException('Invalid login or password');
+      throw new ForbiddenError('Invalid login or password');
     }
     return this.issueTokens(user);
   }
 
   async refresh(refreshToken: string | undefined) {
     if (refreshToken === undefined || refreshToken === '') {
-      throw new UnauthorizedException('refreshToken is required in the body');
+      throw new UnauthorizedError('refreshToken is required in the body');
     }
     const refreshSecret = getRefreshJwtSecret(this.configService);
     try {
@@ -77,25 +75,25 @@ export class AuthService {
           where: { jti: payload.jti },
         });
         if (revoked) {
-          throw new ForbiddenException('Refresh token has been revoked');
+          throw new ForbiddenError('Refresh token has been revoked');
         }
       }
       const user = await this.userService.findByIdInternal(payload.userId);
       if (!user) {
-        throw new ForbiddenException('Refresh token is no longer valid');
+        throw new ForbiddenError('Refresh token is no longer valid');
       }
       return this.issueTokens(user);
     } catch (e) {
-      if (e instanceof ForbiddenException) {
+      if (e instanceof ForbiddenError) {
         throw e;
       }
-      throw new ForbiddenException('Refresh token is invalid or expired');
+      throw new ForbiddenError('Refresh token is invalid or expired');
     }
   }
 
   async logout(refreshToken: string | undefined): Promise<void> {
     if (refreshToken === undefined || refreshToken === '') {
-      throw new UnauthorizedException('refreshToken is required in the body');
+      throw new UnauthorizedError('refreshToken is required in the body');
     }
     const refreshSecret = getRefreshJwtSecret(this.configService);
     try {
@@ -115,7 +113,7 @@ export class AuthService {
         });
       }
     } catch {
-      throw new ForbiddenException('Refresh token is invalid or expired');
+      throw new ForbiddenError('Refresh token is invalid or expired');
     }
   }
 

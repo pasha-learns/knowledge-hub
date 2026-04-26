@@ -1,17 +1,13 @@
-import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, Inject, Injectable } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { UserRole } from '../common/enums';
 import { JwtPayload, UserEntity } from '../common/entities';
 import { isAuthMode } from '../common/auth-mode';
+import { ForbiddenError } from '../common/errors/forbidden.error';
+import { NotFoundError } from '../common/errors/not-found.error';
+import { ValidationError } from '../common/errors/validation.error';
 import { IUserRepository } from '../storage/user.repository.interface';
 import { USER_REPOSITORY } from '../storage/repository.tokens';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -59,7 +55,7 @@ export class UserService {
   async createRaw(entity: UserEntity): Promise<UserEntity> {
     const existing = await this.users.findByLogin(entity.login);
     if (existing) {
-      throw new BadRequestException('Login is already taken');
+      throw new ValidationError('Login is already taken');
     }
     return this.users.create(entity);
   }
@@ -80,7 +76,7 @@ export class UserService {
   async findById(id: string): Promise<PublicUser> {
     const user = await this.users.findById(id);
     if (!user) {
-      throw new NotFoundException();
+      throw new NotFoundError();
     }
     return this.toPublicUser(user);
   }
@@ -88,7 +84,7 @@ export class UserService {
   async create(dto: CreateUserDto, actor?: JwtPayload): Promise<PublicUser> {
     if (isAuthMode()) {
       if (!actor || actor.role !== UserRole.ADMIN) {
-        throw new ForbiddenException();
+        throw new ForbiddenError();
       }
     }
     const duplicate = await this.users.findByLogin(dto.login);
@@ -123,23 +119,23 @@ export class UserService {
     const passwordPair =
       dto.oldPassword !== undefined && dto.newPassword !== undefined;
     if (!roleOnly && !passwordPair) {
-      throw new BadRequestException();
+      throw new ValidationError();
     }
     if (passwordPair && dto.role !== undefined) {
-      throw new BadRequestException();
+      throw new ValidationError();
     }
 
     const user = await this.users.findById(id);
     if (!user) {
-      throw new NotFoundException();
+      throw new NotFoundError();
     }
 
     if (roleOnly) {
       if (!isAuthMode()) {
-        throw new BadRequestException();
+        throw new ValidationError();
       }
       if (!actor || actor.role !== UserRole.ADMIN) {
-        throw new ForbiddenException();
+        throw new ForbiddenError();
       }
       user.role = dto.role;
       user.updatedAt = Date.now();
@@ -151,13 +147,13 @@ export class UserService {
       const isAdmin = actor?.role === UserRole.ADMIN;
       const isSelf = actor?.userId === id;
       if (!isAdmin && !isSelf) {
-        throw new ForbiddenException();
+        throw new ForbiddenError();
       }
     }
 
     const match = await bcrypt.compare(dto.oldPassword ?? '', user.password);
     if (!match) {
-      throw new ForbiddenException();
+      throw new ForbiddenError();
     }
     const rounds = Number(this.configService.get('CRYPT_SALT', 10));
     user.password = await bcrypt.hash(dto.newPassword ?? '', rounds);
@@ -169,16 +165,16 @@ export class UserService {
   async delete(id: string, actor?: JwtPayload): Promise<void> {
     const user = await this.users.findById(id);
     if (!user) {
-      throw new NotFoundException();
+      throw new NotFoundError();
     }
     if (isAuthMode()) {
       if (!actor || actor.role !== UserRole.ADMIN) {
-        throw new ForbiddenException();
+        throw new ForbiddenError();
       }
     }
     const ok = await this.users.delete(id);
     if (!ok) {
-      throw new NotFoundException();
+      throw new NotFoundError();
     }
   }
 }
