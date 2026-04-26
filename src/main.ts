@@ -1,11 +1,18 @@
-import { NestFactory } from '@nestjs/core';
+import 'dotenv/config';
 import { ValidationPipe } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import { AppLogger } from './common/logging/app-logger.service';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const appLogger = new AppLogger();
+  const app = await NestFactory.create(AppModule.forRoot({ appLogger }), {
+    bufferLogs: true,
+    logger: appLogger,
+  });
+  app.useLogger(appLogger);
   const configService = app.get(ConfigService);
   app.useGlobalPipes(
     new ValidationPipe({
@@ -28,4 +35,12 @@ async function bootstrap() {
   await app.listen(port);
 }
 
-bootstrap();
+bootstrap().catch((err) => {
+  const logger = new AppLogger();
+  logger.error(
+    err instanceof Error ? err.message : String(err),
+    err instanceof Error ? err.stack : undefined,
+    'Bootstrap',
+  );
+  process.exit(1);
+});
