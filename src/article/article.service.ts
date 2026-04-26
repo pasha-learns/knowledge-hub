@@ -5,6 +5,7 @@ import { ArticleEntity, JwtPayload } from '../common/entities';
 import { isAuthMode } from '../common/auth-mode';
 import { ForbiddenError } from '../common/errors/forbidden.error';
 import { NotFoundError } from '../common/errors/not-found.error';
+import { assertArticleStatusTransition } from './article-status.util';
 import { IArticleRepository } from '../storage/article.repository.interface';
 import { ARTICLE_REPOSITORY } from '../storage/repository.tokens';
 import { CreateArticleDto } from './dto/create-article.dto';
@@ -96,6 +97,7 @@ export class ArticleService {
       article.content = dto.content;
     }
     if (dto.status !== undefined) {
+      assertArticleStatusTransition(article.status, dto.status);
       article.status = dto.status;
     }
     if (dto.authorId !== undefined) {

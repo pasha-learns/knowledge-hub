@@ -11,9 +11,11 @@ import {
   Put,
   Query,
   Req,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
+import { StripSensitiveUserFieldsInterceptor } from '../common/interceptors/strip-sensitive-user-fields.interceptor';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserBodyDto } from './dto/update-user-body.dto';
@@ -22,6 +24,7 @@ import { JwtPayload } from '../common/entities';
 
 @ApiTags('Users')
 @Controller('user')
+@UseInterceptors(StripSensitiveUserFieldsInterceptor)
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
